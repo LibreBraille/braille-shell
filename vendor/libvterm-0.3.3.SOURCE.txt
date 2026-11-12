@@ -1,0 +1,6 @@
+Upstream release: https://www.leonerd.org.uk/code/libvterm/libvterm-0.3.3.tar.gz
+Retrieved: 2026-10-21
+Archive: libvterm-0.3.3.tar.gz (not bundled; source is extracted below)
+SHA256: 09156f43dd2128bd347cbeebe50d9a571d32c64e0cf18d211197946aff7226e0
+License: MIT, upstream LICENSE retained in libvterm-0.3.3/LICENSE
+The release source is extracted without modifications.
