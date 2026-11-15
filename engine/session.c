@@ -26,6 +26,7 @@ struct ShellSession {
     pid_t child, group;
     char pending[65536];
     size_t pending_len;
+    int write_error;
 };
 static void terminal_output(const char *bytes, size_t length, void *user)
 {
@@ -244,19 +245,29 @@ static int flush_pending(ShellSession *s)
 int shell_write(ShellSession *s, const char *bytes, size_t length)
 {
     if (!s || s->master < 0 || (!bytes && length)) { errno = EINVAL; return -1; }
-    if (length > sizeof(s->pending) - s->pending_len) { errno = ENOBUFS; return -1; }
+    if (s->write_error) { errno = s->write_error; return -1; }
+    /* Once input is lost, never transmit later bytes (especially Enter) into
+     * the damaged command. The void libvterm callback reports this via poll. */
+    if (length > sizeof(s->pending) - s->pending_len) {
+        s->write_error = errno = ENOBUFS; return -1;
+    }
     memcpy(s->pending + s->pending_len, bytes, length); s->pending_len += length;
-    return flush_pending(s);
+    int result = flush_pending(s);
+    if (result < 0) s->write_error = errno ? errno : EIO;
+    return result;
 }
 int shell_poll(ShellSession *s, int timeout_ms)
 {
     struct pollfd p; int result, total = 0;
     if (!s) { errno = EINVAL; return -1; }
+    if (s->write_error) { errno = s->write_error; return -1; }
     if (s->master < 0) { shell_alive(s); return 0; }
     p.fd = s->master; p.events = POLLIN | (s->pending_len ? POLLOUT : 0); p.revents = 0;
     do { result = poll(&p, 1, timeout_ms); } while (result < 0 && errno == EINTR);
     if (result < 0) return -1;
-    if (p.revents & POLLOUT) if (flush_pending(s) < 0) return -1;
+    if (p.revents & POLLOUT) if (flush_pending(s) < 0) {
+        s->write_error = errno ? errno : EIO; return -1;
+    }
     if (p.revents & (POLLIN | POLLHUP | POLLERR)) {
         /* Limit each iteration so a continuously writing child cannot starve input. */
         while (total < 65536) {
@@ -271,6 +282,7 @@ int shell_poll(ShellSession *s, int timeout_ms)
         }
     }
     shell_alive(s);
+    if (s->write_error) { errno = s->write_error; return -1; }
     return total;
 }
 static VTermModifier modifiers(int mods)

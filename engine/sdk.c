@@ -46,7 +46,7 @@ int bread_shell_enter(BreadShell *s) {
 int bread_shell_poll(BreadShell *s) {
     if(!s || !s->session)return 0;
     int changed=shell_poll(s->session,0);if(changed>0)s->committed=0;
-    if(!shell_alive(s->session)){shell_free(s->session);s->session=NULL;s->committed=0;return -1;}
+    if(changed<0||!shell_alive(s->session)){shell_free(s->session);s->session=NULL;s->committed=0;return -1;}
     return changed;
 }
 static void text(BreadShell *s,uint32_t c,int modifiers,int number) {

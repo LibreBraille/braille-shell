@@ -177,7 +177,9 @@ static void session_tick(void) {
         if (!session || shell_start(session, "/bin/bash", directory) != 0) { perror("start shell"); stopping = 1; return; }
     }
     if (session) {
-        if (shell_poll(session, 0) > 0) { dirty = 1; routing_valid = 0; ++revision; }
+        int changed = shell_poll(session, 0);
+        if (changed < 0) { perror("shell I/O"); stopping = 1; return; }
+        if (changed > 0) { dirty = 1; routing_valid = 0; ++revision; }
         while (pending_read != pending_write) { PendingKey event = pending[pending_read++ % 64]; dispatch(&event); }
         if (!shell_alive(session)) {
             shell_free(session); session = NULL; platform_home(); dirty = 1;
