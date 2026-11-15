@@ -58,6 +58,14 @@ int main(void) {
     assert(!r.modifiers);
     r = event(&s, 2, 255, 46 | (1 << 15), 0); /* native Ctrl+C */
     assert(r.action == IA_TEXT && r.value == 'c' && r.modifiers == SM_CTRL);
+    r = event(&s, 2, 255, 26 | (1 << 15), 0); /* Ctrl+[ is terminal Escape. */
+    assert(r.action == IA_TEXT && r.value == '[' && r.modifiers == SM_CTRL);
+    r = event(&s, 2, 255, 43 | (1 << 15), 0); /* Ctrl+backslash sends SIGQUIT. */
+    assert(r.action == IA_TEXT && r.value == '\\' && r.modifiers == SM_CTRL);
+    r = event(&s, 2, 255, 2 | (1 << 12), 0); /* Alt+1 readline numeric argument. */
+    assert(r.action == IA_TEXT && r.value == '1' && r.modifiers == SM_ALT);
+    r = event(&s, 2, 255, 26, 0); /* Unmodified printable arrives as Unicode. */
+    assert(r.action == IA_NONE);
     r = event(&s, 2, 255, 0xf81d, 1); /* six-dot numeric prefix */
     assert(r.action == IA_NONE);
     r = event(&s, 1, 1, 0x2801, 1);

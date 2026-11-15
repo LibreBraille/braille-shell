@@ -96,12 +96,19 @@ void input_native(InputState *s, unsigned char type, unsigned char key_state,
     case KEY_ESC: key(r, SK_ESCAPE); break;
     case KEY_F1: r->action = IA_HELP; break;
     default:
-        /* Native printable events already carry Unicode. Linux letter codes
-         * are needed here only for Ctrl/Alt combinations such as Ctrl+C. */
+        /* Native printable events already carry Unicode. Linux key codes
+         * are needed here only for Ctrl/Alt combinations such as Ctrl+C or
+         * Ctrl+[ (Escape); punctuation and digits also have terminal bindings. */
         if (r->modifiers & (SM_CTRL | SM_ALT)) {
             static const unsigned codes[] = {KEY_A,KEY_B,KEY_C,KEY_D,KEY_E,KEY_F,KEY_G,KEY_H,KEY_I,KEY_J,KEY_K,KEY_L,KEY_M,KEY_N,KEY_O,KEY_P,KEY_Q,KEY_R,KEY_S,KEY_T,KEY_U,KEY_V,KEY_W,KEY_X,KEY_Y,KEY_Z};
             for (unsigned i = 0; i < 26; ++i)
                 if (codes[i] == code) { r->action = IA_TEXT; r->value = 'a' + i; break; }
+            static const unsigned symbols[] = {KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_0,
+                KEY_MINUS,KEY_EQUAL,KEY_LEFTBRACE,KEY_RIGHTBRACE,KEY_BACKSLASH,KEY_SEMICOLON,
+                KEY_APOSTROPHE,KEY_COMMA,KEY_DOT,KEY_SLASH,KEY_GRAVE};
+            static const char characters[] = "1234567890-=[]\\;',./`";
+            for (unsigned i = 0; i < sizeof(symbols) / sizeof(symbols[0]); ++i)
+                if (symbols[i] == code) { r->action = IA_TEXT; r->value = (unsigned char)characters[i]; break; }
         }
         break;
     }
