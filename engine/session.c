@@ -205,6 +205,8 @@ int shell_start(ShellSession *s, const char *program, const char *directory)
         signal(SIGTSTP, SIG_DFL); signal(SIGTTIN, SIG_DFL); signal(SIGTTOU, SIG_DFL);
         if (directory && *directory && chdir(directory) < 0) goto child_fail;
         if (setenv("TERM", "xterm", 1) < 0) goto child_fail;
+        /* The app's speech and audio adapters must not load into shell commands. */
+        if (unsetenv("LD_PRELOAD") < 0) goto child_fail;
         name = strrchr(program, '/'); name = name ? name + 1 : program;
         if (!strcmp(name, "bash")) execlp(program, name, "--noprofile", "--norc", "-i", (char *)NULL);
         else execlp(program, name, "-i", (char *)NULL);

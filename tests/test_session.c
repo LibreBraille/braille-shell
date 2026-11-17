@@ -163,11 +163,26 @@ static void cleanup_running_shell(void)
     assert(kill(child, 0) == -1 && errno == ESRCH);
     assert(waitpid(child, NULL, WNOHANG) == -1 && errno == ECHILD);
 }
+static void shell_drops_preload(void)
+{
+    ShellSession *s = shell_new(80, 12, 10);
+    int i;
+    assert(setenv("LD_PRELOAD", "/no/such/adapter.so", 1) == 0);
+    assert(shell_start(s, "/bin/bash", "/tmp") == 0);
+    wait_for(s, "TEST> ");
+    send_text(s, "printf 'PRELOAD:%s\\n' \"${LD_PRELOAD-unset}\""); shell_key(s, SK_ENTER, 0);
+    for (i = 0; i < 30; i++) assert(shell_poll(s, 10) >= 0);
+    shell_review(s, SR_PREVIOUS, 80); expect(s, 80, "PRELOAD:unset", -1, 1);
+    assert(!strcmp(getenv("LD_PRELOAD"), "/no/such/adapter.so"));
+    shell_free(s);
+    assert(unsetenv("LD_PRELOAD") == 0);
+}
 int main(int argc, char **argv)
 {
     (void)argc; (void)argv;
     rendering(); scrollback(); review_navigation_resets_pan();
     live_cursor_left_keeps_context(); pty_shell(); cleanup_running_shell();
+    shell_drops_preload();
     puts("session rendering/review/PTY tests passed");
     return 0;
 }
