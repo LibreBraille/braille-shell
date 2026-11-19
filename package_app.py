@@ -10,17 +10,9 @@ _manager = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_manager)
 archive = _manager.archive
 
-VERSION = '0.1-1'
-POLICY = b'''<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-BUS Bus Configuration 1.0//EN"
- "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
-<busconfig>
-  <policy user="root">
-    <allow own="com.humanware.app.braille_shell"/>
-    <allow send_destination="com.humanware.app.braille_shell"/>
-    <allow receive_sender="com.humanware.app.braille_shell"/>
-  </policy>
-</busconfig>
-'''
+VERSION = '0.2-1'
+EXEC = '/opt/bin/bread-app-run /opt/lib/braille-shell/braille-shell --daemon'
+CONF = _manager.registry(1004, 'braille shell', EXEC, 'braille_shell')
 INIT = b'''#!/bin/sh
 # Entware boot hook. Offline package roots never execute this hook.
 set -eu
@@ -37,27 +29,13 @@ case "${1:-start}" in
     *) echo 'Usage: S80braille-shell {start|stop|restart}' >&2; exit 2 ;;
 esac
 '''
-PREINST = b'''#!/bin/sh
-set -eu
-[ -z "${IPKG_INSTROOT:-${OPKG_INSTROOT:-}}" ] || exit 0
-if [ -x /opt/lib/braille-shell/integrate.sh ]; then
-    /opt/lib/braille-shell/integrate.sh remove
-fi
-'''
-POSTINST = b'''#!/bin/sh
-set -eu
-[ -z "${IPKG_INSTROOT:-${OPKG_INSTROOT:-}}" ] || exit 0
-/opt/lib/braille-shell/integrate.sh install
-/opt/lib/braille-shell/update-development-tools.sh || echo 'Braille Shell: Development Tools unchanged.' >&2
+PREINST = _manager.PREINST
+POSTINST = _manager.GUARD + _manager.sync_menu('Braille Shell', 'braille_shell', 'added') + b'''/opt/lib/braille-shell/update-development-tools.sh || echo 'Braille Shell: Development Tools unchanged.' >&2
 /opt/etc/init.d/S80braille-shell start
 '''
-PRERM = b'''#!/bin/sh
-set -eu
-[ -z "${IPKG_INSTROOT:-${OPKG_INSTROOT:-}}" ] || exit 0
-case "${1:-}" in upgrade) exit 0 ;; esac
+PRERM = _manager.GUARD + b'''case "${1:-}" in upgrade) exit 0 ;; esac
 /opt/etc/init.d/S80braille-shell stop
-/opt/lib/braille-shell/integrate.sh remove
-'''
+''' + _manager.remove_registry('Braille Shell', 'braille_shell', 'braille-shell.conf')
 
 
 def script(name):
@@ -69,9 +47,8 @@ def build_ipk(binary, development_tools, output):
     files = {
         'opt/lib/braille-shell/braille-shell': (binary.read_bytes(), 0o755),
         'opt/lib/braille-shell/development-tools': (development_tools.read_bytes(), 0o755),
-        'opt/lib/braille-shell/integrate.sh': (script('integrate.sh'), 0o755),
         'opt/lib/braille-shell/update-development-tools.sh': (script('update-development-tools.sh'), 0o755),
-        'opt/lib/braille-shell/braille-shell.conf': (POLICY, 0o644),
+        'opt/etc/bread-menu/apps.d/braille-shell.conf': (CONF, 0o644),
         'opt/etc/init.d/S80braille-shell': (INIT, 0o755),
     }
     control = f'''Package: braille-shell
@@ -81,7 +58,7 @@ Section: utils
 Reboot-Required: yes
 Priority: optional
 Maintainer: Braille unlocker contributors
-Depends: bread-app-runtime (>= 0.2-5), bread-menuext (>= 0.1-3)
+Depends: bread-app-runtime (>= 0.2-5), bread-menuext (>= 0.2-1)
 Description: Terminal on the braille display for commercial Braille Reader 2.6 and NLS eReader 3.0.1/3.1.0.
 Installed-Size: {sum(len(data) for data, _ in files.values())}
 '''.encode()
