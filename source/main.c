@@ -21,6 +21,10 @@
 #ifndef BRAILLE_SHELL_VERSIONS
 #define BRAILLE_SHELL_VERSIONS "/etc/sw-versions"
 #endif
+/* Development Tools waits for this before moving focus to the shell. */
+#ifndef BRAILLE_SHELL_READY
+#define BRAILLE_SHELL_READY "/run/braille-shell.ready"
+#endif
 #define BRAILLE_SHELL_ACTIVITY 1004
 
 static volatile sig_atomic_t stopping;
@@ -124,12 +128,14 @@ int main(int argc,char **argv) {
     BreadAppOptions options={"braille shell","com.humanware.app.braille_shell",activity,(size_t)cells};
     app=bread_app_open(&options);if(!app){fprintf(stderr,"%s\n",bread_app_error());return 3;}
     terminal=bread_shell_new((size_t)cells);if(!terminal){(void)close_application();return 4;}
+    int ready=open(BRAILLE_SHELL_READY,O_CREAT|O_WRONLY|O_TRUNC|O_CLOEXEC,0600);if(ready>=0)close(ready);
     while(!stopping){
         if(bread_app_surface(app,100,BRT_CAN_BACK|BRT_RAW_TERMINAL|BRT_EDITING)<0)break;
         BrtInput event;int ready=bread_app_poll(app,20,&event);if(ready<0 || stopping)break;
         dispatch_inputs(ready,&event);
         service();render();
     }
+    unlink(BRAILLE_SHELL_READY);
     bread_shell_free(terminal);terminal=NULL;
     return close_application();
 }

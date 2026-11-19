@@ -58,11 +58,11 @@ int main(void) {
     for(int i=0;i<100 && access(done,F_OK);i++){service();usleep(10000);}
     assert(!access(done,F_OK) && !focus_state()); /* hidden PTY must keep draining */
     unlink(done);unlink(prompts);unsetenv("PROMPT_COMMAND");
-    /* Back leaves the shell for the menu; the session survives for the next visit. */
+    /* Back leaves the shell for the previous activity; the session survives for the next visit. */
     state.focused=1;assert(focus_state() && entered);run(5);
     key(BRT_COMMAND_BACK);assert(home_pending);service();assert(homes==1 && !state.focused);
     state.focused=1;assert(focus_state() && entered && !home_pending);run(5);
-    /* An exited shell returns to the menu and starts fresh on the next visit. */
+    /* An exited shell leaves for the previous activity and starts fresh on the next visit. */
     type("exit");key(BRT_COMMAND_SELECT);
     for(int i=0;i<200 && homes==1;i++){service();usleep(10000);}
     assert(homes==2 && !entered);

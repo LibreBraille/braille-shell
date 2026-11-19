@@ -16,6 +16,9 @@ CONF = _manager.registry(1004, 'braille shell', EXEC, 'braille_shell')
 INIT = b'''#!/bin/sh
 # Entware boot hook. Offline package roots never execute this hook.
 set -eu
+# Package scripts may run with a PATH that lacks start-stop-daemon.
+PATH=/opt/bin:/opt/sbin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
 case "${1:-start}" in
     start) /opt/bin/bread-app-run /opt/lib/braille-shell/braille-shell --daemon ;;
     stop)
