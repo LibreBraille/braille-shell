@@ -121,7 +121,7 @@ int main(int argc,char **argv) {
     if(instance<0 || flock(instance,LOCK_EX|LOCK_NB))return 1;
     signal(SIGINT,stop);signal(SIGTERM,stop);signal(SIGHUP,stop);
     int cells=bread_app_cells();if(cells!=20 && cells!=40)return 4;
-    BreadAppOptions options={"braille shell","com.humanware.app.braille_shell",activity,(size_t)cells};
+    BreadAppOptions options={"braille shell","com.humanware.app.braille_shell",activity,(size_t)cells,0};
     app=bread_app_open(&options);if(!app){fprintf(stderr,"%s\n",bread_app_error());return 3;}
     terminal=bread_shell_new((size_t)cells);if(!terminal){(void)close_application();return 4;}
     while(!stopping){
