@@ -145,7 +145,7 @@ int bread_shell_frame(BreadShell *s,BreadAppFrame *frame,char *out,size_t cap) {
     }
     out[count]=0;
     *frame=(BreadAppFrame){.text=out,.computer=1,.context=(unsigned long)(s->help<0?100:200+s->help),
-        .percent=-1,.cursor=s->cursor<0?0:(size_t)s->cursor,.cursor_visible=s->help<0 && s->cursor>=0};
+        .cursor=s->cursor<0?0:(size_t)s->cursor,.cursor_visible=s->help<0 && s->cursor>=0};
     return 1;
 }
 void bread_shell_committed(BreadShell *s){if(s)s->committed=s->seen=1;}

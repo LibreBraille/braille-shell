@@ -74,7 +74,7 @@ static void service(void) {
 }
 static void render(void) {
     if(!focus_state() || !entered || home_pending)return;
-    BreadAppFrame row={.percent=-1};char text[161];size_t extent,occupied;
+    BreadAppFrame row={0};char text[161];size_t extent,occupied;
     if(!bread_shell_frame(terminal,&row,text,sizeof text))return;
     if(bread_app_present(app,&row,&extent,&occupied))bread_shell_committed(terminal);
 }

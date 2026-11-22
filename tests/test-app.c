@@ -21,7 +21,6 @@ int bread_app_present(BreadApp *a,const BreadAppFrame *f,size_t *extent,size_t *
     (void)a;assert(state.focused && state.root_current && f->computer);
     *extent=*occupied=strlen(f->text);return commit_ok;
 }
-size_t bread_app_content_width(BreadApp *a,int busy,int percent) {(void)a;(void)busy;(void)percent;return 20;}
 int bread_app_backtranslate(BreadApp *a,unsigned dots,uint32_t *text,size_t cap) {(void)a;(void)dots;(void)text;(void)cap;return -1;}
 int bread_app_home(BreadApp *a) {(void)a;++homes;state.focused=0;return 1;}
 int bread_app_focus(BreadApp *a,int id) {(void)a;(void)id;return -1;}
