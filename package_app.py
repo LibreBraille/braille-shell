@@ -10,7 +10,7 @@ _manager = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_manager)
 archive = _manager.archive
 
-VERSION = '0.1-1'
+VERSION = '0.1-2'
 POLICY = b'''<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-BUS Bus Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
 <busconfig>
@@ -81,7 +81,7 @@ Section: utils
 Reboot-Required: yes
 Priority: optional
 Maintainer: Braille unlocker contributors
-Depends: bread-app-runtime (>= 0.2-5), bread-menuext (>= 0.1-3)
+Depends: bread-app-runtime (>= 0.3-1), bread-menuext (>= 0.1-3)
 Description: Terminal on the braille display for commercial Braille Reader 2.6 and NLS eReader 3.0.1/3.1.0.
 Installed-Size: {sum(len(data) for data, _ in files.values())}
 '''.encode()
