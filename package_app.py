@@ -10,9 +10,10 @@ _manager = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_manager)
 archive = _manager.archive
 
-VERSION = '0.2-1'
+VERSION = '0.2-2'
 EXEC = '/opt/bin/bread-app-run /opt/lib/braille-shell/braille-shell --daemon'
-CONF = _manager.registry(1004, 'braille shell', EXEC, 'braille_shell')
+# Development Tools starts Braille Shell and focuses it; it has no menu entry.
+CONF = _manager.registry(1004, 'braille shell', EXEC, 'braille_shell', menu=False)
 INIT = b'''#!/bin/sh
 # Entware boot hook. Offline package roots never execute this hook.
 set -eu
@@ -33,12 +34,12 @@ case "${1:-start}" in
 esac
 '''
 PREINST = _manager.PREINST
-POSTINST = _manager.GUARD + _manager.sync_menu('Braille Shell', 'braille_shell', 'added') + b'''/opt/lib/braille-shell/update-development-tools.sh || echo 'Braille Shell: Development Tools unchanged.' >&2
+POSTINST = _manager.GUARD + _manager.sync_menu('Braille Shell', 'braille_shell', 'added', 'registration') + b'''/opt/lib/braille-shell/update-development-tools.sh || echo 'Braille Shell: Development Tools unchanged.' >&2
 /opt/etc/init.d/S80braille-shell start
 '''
 PRERM = _manager.GUARD + b'''case "${1:-}" in upgrade) exit 0 ;; esac
 /opt/etc/init.d/S80braille-shell stop
-''' + _manager.remove_registry('Braille Shell', 'braille_shell', 'braille-shell.conf')
+''' + _manager.remove_registry('Braille Shell', 'braille_shell', 'braille-shell.conf', 'registration')
 
 
 def script(name):
@@ -61,7 +62,7 @@ Section: utils
 Reboot-Required: yes
 Priority: optional
 Maintainer: Braille unlocker contributors
-Depends: bread-app-runtime (>= 0.2-5), bread-menuext (>= 0.2-1)
+Depends: bread-app-runtime (>= 0.2-5), bread-menuext (>= 0.2-2)
 Description: Terminal on the braille display for commercial Braille Reader 2.6 and NLS eReader 3.0.1/3.1.0.
 Installed-Size: {sum(len(data) for data, _ in files.values())}
 '''.encode()

@@ -39,7 +39,7 @@ chmod 755 "$temporary"
 check=$(sha256sum "$temporary") && check=${check%% *}
 [ "$check" = "$wanted" ] || { note 'Development Tools copy failed verification'; exit 1; }
 # A running Development Tools keeps its old copy until the restart this package
-# already requires; the menu loads Braille Shell's entry at that restart too.
+# already requires; Baker loads Braille Shell's activity at that restart too.
 mv -f "$temporary" "$target"
 sync
 echo 'Braille Shell: updated Development Tools; it opens Braille Shell after a restart.'
