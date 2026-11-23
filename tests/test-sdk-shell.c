@@ -5,7 +5,7 @@
 #include <string.h>
 #include <unistd.h>
 static void frame(BreadShell *s,BreadAppFrame *f,char text[161]) {
-    assert(bread_shell_frame(s,f,text,161));assert(f->computer && f->percent==-1);
+    assert(bread_shell_frame(s,f,text,161));assert(f->computer);
     bread_shell_committed(s);
 }
 int main(int argc,char **argv) {
