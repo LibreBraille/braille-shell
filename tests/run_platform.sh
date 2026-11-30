@@ -1,11 +1,11 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-binary=${1:-../../dist/braille-shell/shell-mockable}
+binary=${1:-build/shell-mockable}
 case "$binary" in /*) ;; *) binary=$PWD/$binary ;; esac
 output=$(dirname "$binary")
 if [ ! -x "$binary" ]; then
-    echo "Missing test-hook app: run sh build.sh first (or supply its path)." >&2
+    echo "Missing test-hook app: run sh test.sh first (or supply its path)." >&2
     exit 2
 fi
 if ! grep -aq BRAILLE_SHELL_TEST_DISPLAY "$binary" || ! grep -aq BRAILLE_SHELL_TEST_CELLS "$binary"; then

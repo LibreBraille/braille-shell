@@ -1,19 +1,86 @@
 """Build Braille Shell's Entware payload and native integration scripts."""
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import argparse
-import importlib.util
+import gzip
+import io
+import tarfile
 
 BASE = Path(__file__).resolve().parent
-# Share Package Manager's deterministic ipk archive format.
-_spec = importlib.util.spec_from_file_location('package_manager_app', BASE.parent / 'package-manager/package_app.py')
-_manager = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(_manager)
-archive = _manager.archive
-
 VERSION = '0.2-4'
 EXEC = '/opt/bin/bread-app-run /opt/lib/braille-shell/braille-shell --daemon'
+BREAD_MENU = '/opt/lib/bread-menuext/bread-menu'
+APPS = '/opt/etc/bread-menu/apps.d'
+
+
+def registry(activity, app_id, name, command, service, menu=True):
+    """A bread-menu registration: bread-menu generates the launcher, policy and menu row.
+
+    Without a menu entry (an app another app opens) it generates only the D-Bus policy.
+    The program compiles in its activity number, so the registration names it."""
+    lines = [f'id={activity}', f'app_id={app_id}', f'name={name}', f'exec={command}',
+             *([f'menu={name}'] if menu else []), f'service={service}']
+    return ''.join(line + '\n' for line in lines).encode()
+
+
+def sync_menu(label, service, action, entry='menu entry'):
+    """Run bread-menu for SERVICE; 3 means the read-only root defers it to boot."""
+    return f'''status=0
+/bin/sh {BREAD_MENU} sync --require {service} || status=$?
+case "$status" in
+    0) ;;
+    3) echo '{label}: the root filesystem is read-only; the {entry} is {action} at the next boot.' >&2 ;;
+    *) echo "{label}: menu registration failed (bread-menu exit $status)." >&2; exit 1 ;;
+esac
+'''.encode()
+
+
+def remove_registry(label, service, filename, entry='menu entry'):
+    """Prerm step: withdraw the registration and sync; restore it on failure."""
+    return f'''conf={APPS}/{filename}
+if [ -e "$conf" ] || [ -L "$conf" ]; then mv -f "$conf" "$conf.removing"; fi
+status=0
+/bin/sh {BREAD_MENU} sync --require {service} || status=$?
+case "$status" in
+    0|3)
+        rm -f "$conf.removing"
+        [ "$status" = 0 ] || echo '{label}: the root filesystem is read-only; the {entry} is removed at the next boot.' >&2 ;;
+    *)
+        if [ -e "$conf.removing" ] || [ -L "$conf.removing" ]; then mv -f "$conf.removing" "$conf"; fi
+        echo "{label}: menu removal failed (bread-menu exit $status)." >&2
+        exit 1 ;;
+esac
+'''.encode()
+
+
+GUARD = b'''#!/bin/sh
+set -eu
+[ -z "${IPKG_INSTROOT:-${OPKG_INSTROOT:-}}" ] || exit 0
+'''
+
+
+def archive(files):
+    """Deterministic gzip tar; no source tree permissions or timestamps leak in."""
+    output = io.BytesIO()
+    with tarfile.open(fileobj=output, mode='w', format=tarfile.GNU_FORMAT) as tar:
+        directories = {parent for name in files for parent in PurePosixPath(name).parents
+                       if str(parent) != '.'}
+        for directory in sorted(directories):
+            info = tarfile.TarInfo('./' + str(directory) + '/')
+            info.type, info.mode, info.mtime = tarfile.DIRTYPE, 0o755, 0
+            info.uid = info.gid = 0
+            info.uname = info.gname = ''
+            tar.addfile(info)
+        for name, (data, mode) in sorted(files.items()):
+            info = tarfile.TarInfo('./' + str(PurePosixPath(name)))
+            info.size, info.mode, info.mtime = len(data), mode, 0
+            info.uid = info.gid = 0
+            info.uname = info.gname = ''
+            tar.addfile(info, io.BytesIO(data))
+    return gzip.compress(output.getvalue(), compresslevel=9, mtime=0)
+
+
 # Development Tools starts Braille Shell and focuses it; it has no menu entry.
-CONF = _manager.registry(1004, 'org.librebraille.BrailleShell', 'braille shell', EXEC, 'braille_shell', menu=False)
+CONF = registry(1004, 'org.librebraille.BrailleShell', 'braille shell', EXEC, 'braille_shell', menu=False)
 INIT = b'''#!/bin/sh
 # Entware boot hook. Offline package roots never execute this hook.
 set -eu
@@ -33,13 +100,13 @@ case "${1:-start}" in
     *) echo 'Usage: S80braille-shell {start|stop|restart}' >&2; exit 2 ;;
 esac
 '''
-PREINST = _manager.PREINST
-POSTINST = _manager.GUARD + _manager.sync_menu('Braille Shell', 'braille_shell', 'added', 'registration') + b'''/opt/lib/braille-shell/update-development-tools.sh || echo 'Braille Shell: Development Tools unchanged.' >&2
+PREINST = GUARD
+POSTINST = GUARD + sync_menu('Braille Shell', 'braille_shell', 'added', 'registration') + b'''/opt/lib/braille-shell/update-development-tools.sh || echo 'Braille Shell: Development Tools unchanged.' >&2
 /opt/etc/init.d/S80braille-shell start
 '''
-PRERM = _manager.GUARD + b'''case "${1:-}" in upgrade) exit 0 ;; esac
+PRERM = GUARD + b'''case "${1:-}" in upgrade) exit 0 ;; esac
 /opt/etc/init.d/S80braille-shell stop
-''' + _manager.remove_registry('Braille Shell', 'braille_shell', 'braille-shell.conf', 'registration')
+''' + remove_registry('Braille Shell', 'braille_shell', 'braille-shell.conf', 'registration')
 
 
 def script(name):

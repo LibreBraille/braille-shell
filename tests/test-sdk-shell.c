@@ -1,4 +1,4 @@
-#include "../../braille-shell/source/sdk.h"
+#include "sdk.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>

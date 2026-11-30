@@ -1,5 +1,5 @@
 #define main shell_application_main
-#include "../source/main.c"
+#include "../standalone/main.c"
 #undef main
 #include <assert.h>
 

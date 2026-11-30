@@ -1,6 +1,6 @@
 #ifndef BREAD_SHELL_SDK_H
 #define BREAD_SHELL_SDK_H
-#include "../../bread-app-runtime/source/app.h"
+#include "app.h"
 typedef struct BreadShell BreadShell;
 BreadShell *bread_shell_new(size_t width);
 int bread_shell_enter(BreadShell *);
