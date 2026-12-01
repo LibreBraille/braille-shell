@@ -16,7 +16,7 @@ static const char *help[]={
     "Space+l or End: live cursor","Dot8: Enter; Dot7: Backspace","Space+45: Tab",
     "Space+c: control next character","Space+c then c: interrupt",
     "Space+36: alt next character","Space+s: shift next character",
-    "Space+n then a-j: digits 1-0","Space+h or Home: development tools",
+    "Space+n then a-j: digits 1-0","Space+h or Home: main menu",
     "Space+e: Escape","Ctrl+[: terminal Escape","Space+q: shell help","Enter or Back: leave help"
 };
 BreadShell *bread_shell_new(size_t width) {
