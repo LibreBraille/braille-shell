@@ -1,6 +1,6 @@
 # Braille Shell
 
-A terminal on the braille display for Bread devices: Braille Reader 2.6 and NLS eReader 3.0.1/3.1.0. Development Tools opens it.
+A terminal on the braille display for Bread devices: Braille Reader 2.6 and NLS eReader 3.0.1/3.1.0. It is in the main menu's "development tools" folder.
 
 - `source/`: the device app, built against the Bread app runtime (`app.h` from [bread-sdk](https://github.com/LibreBraille/bread-sdk)).
 - `engine/`: the terminal session, input and runtime adapter.

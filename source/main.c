@@ -21,7 +21,7 @@
 #ifndef BRAILLE_SHELL_VERSIONS
 #define BRAILLE_SHELL_VERSIONS "/etc/sw-versions"
 #endif
-/* Development Tools waits for this before moving focus to the shell. */
+/* Written once the shell is ready for focus. */
 #ifndef BRAILLE_SHELL_READY
 #define BRAILLE_SHELL_READY "/run/braille-shell.ready"
 #endif
